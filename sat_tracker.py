@@ -19,17 +19,45 @@ WGS84_F = 1 / 298.257223563  # 편평률
 WGS84_E2 = WGS84_F * (2 - WGS84_F)
 
 
-def fetch_tle(url=TLE_URL):
-    """Celestrak에서 TLE를 받아온다. (이름, line1, line2)를 반환."""
-    response = requests.get(url, timeout=10)
-    response.raise_for_status()
+import os
+import time
 
-    lines = [line.strip() for line in response.text.splitlines() if line.strip()]
-    if len(lines) < 3:
-        raise ValueError(f"TLE 형식이 예상과 다릅니다:\n{response.text[:200]}")
+TLE_CACHE_FILE = "tle_cache.txt"
+TLE_CACHE_HOURS = 6
 
-    return lines[0], lines[1], lines[2]
 
+def fetch_tle(url=TLE_URL, use_cache=True):
+    """Celestrak에서 TLE를 받아온다. 캐시가 최신이면 그걸 쓴다."""
+    # 캐시가 충분히 최신이면 재사용
+    if use_cache and os.path.exists(TLE_CACHE_FILE):
+        age_hours = (time.time() - os.path.getmtime(TLE_CACHE_FILE)) / 3600
+        if age_hours < TLE_CACHE_HOURS:
+            with open(TLE_CACHE_FILE) as f:
+                lines = [l.strip() for l in f if l.strip()]
+            if len(lines) >= 3:
+                return lines[0], lines[1], lines[2]
+
+    try:
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+        lines = [l.strip() for l in response.text.splitlines() if l.strip()]
+
+        if len(lines) < 3:
+            raise ValueError(f"TLE 형식이 예상과 다릅니다:\n{response.text[:200]}")
+
+        with open(TLE_CACHE_FILE, "w") as f:
+            f.write("\n".join(lines[:3]))
+
+        return lines[0], lines[1], lines[2]
+
+    except requests.RequestException as e:
+        # 서버가 죽었어도 오래된 캐시가 있으면 그걸로 돈다
+        if os.path.exists(TLE_CACHE_FILE):
+            print(f"경고: TLE 요청 실패 ({e.__class__.__name__}), 캐시 사용")
+            with open(TLE_CACHE_FILE) as f:
+                lines = [l.strip() for l in f if l.strip()]
+            return lines[0], lines[1], lines[2]
+        raise
 
 def gmst_from_jd(jd, fr):
     """율리우스일로부터 그리니치 항성시(GMST)를 라디안으로 계산."""
