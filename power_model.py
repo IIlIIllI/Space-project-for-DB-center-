@@ -21,12 +21,12 @@ SOLAR_FLUX = 1361.0          # 태양 상수 (W/m^2)
 
 # --- 위성 전력 시스템 사양 (가정값) ---
 # 소형 궤도 데이터센터 노드를 상정한 값. 실제 설계에 맞춰 조정한다.
-SOLAR_PANEL_AREA_M2 = 12.0   # 태양전지판 면적
+SOLAR_PANEL_AREA_M2 = 60.0  # 태양전지판 면적
 SOLAR_EFFICIENCY = 0.30      # 변환 효율 (최신 3중접합 셀 기준)
-BATTERY_CAPACITY_WH = 4000.0 # 배터리 용량
+BATTERY_CAPACITY_WH = 15000.0 # 배터리 용량
 BATTERY_MIN_SOC = 0.30       # 이 아래로는 안 쓴다 (배터리 수명 보호)
 BUS_POWER_W = 180.0          # 통신/자세제어/열제어 등 기본 소모
-COMPUTE_POWER_W = 6000     # 연산 장비 최대 소모
+COMPUTE_POWER_W = 15000.0     # 연산 장비 최대 소모
 
 
 def sun_position_eci(jd, fr):
